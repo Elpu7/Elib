@@ -5,7 +5,6 @@ import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -20,6 +19,7 @@ public final class ElibModsScreen extends Screen {
     private final Screen parent;
     private final Screen rootParent;
     private final List<IconPlacement> icons = new ArrayList<>();
+    private boolean empty;
 
     public ElibModsScreen(Screen parent, Screen rootParent) {
         super(TITLE);
@@ -30,32 +30,23 @@ public final class ElibModsScreen extends Screen {
     @Override
     protected void init() {
         icons.clear();
-        StringWidget heading = new StringWidget(TITLE, font);
-        heading.setPosition((width - heading.getWidth()) / 2, 10);
-        addRenderableOnly(heading);
-
         var entries = ElibConfigRegistry.entries();
-        if (entries.isEmpty()) {
-            StringWidget noMods = new StringWidget(NO_MODS, font);
-            noMods.setPosition((width - noMods.getWidth()) / 2, 45);
-            addRenderableOnly(noMods);
-        } else {
-            int buttonX = (width - MOD_BUTTON_WIDTH) / 2;
-            int iconX = buttonX - ICON_SIZE - 12;
-            for (int index = 0; index < entries.size(); index++) {
-                ElibConfigRegistry.Entry entry = entries.get(index);
-                int y = 38 + index * 36;
-                if (entry.icon() != null) {
-                    icons.add(new IconPlacement(entry.icon(), iconX, y));
-                }
-                Component label = entry.version().isBlank() ? entry.name() : Component.empty()
-                    .append(entry.name())
-                    .append(Component.literal("  " + entry.version()).withStyle(ChatFormatting.GRAY));
-                addRenderableWidget(Button.builder(label, button ->
-                    minecraft.gui.setScreen(entry.createScreen(this)))
-                    .bounds(buttonX, y, MOD_BUTTON_WIDTH, MOD_BUTTON_HEIGHT)
-                    .build());
+        empty = entries.isEmpty();
+        int buttonX = (width - MOD_BUTTON_WIDTH) / 2;
+        int iconX = buttonX - ICON_SIZE - 12;
+        for (int index = 0; index < entries.size(); index++) {
+            ElibConfigRegistry.Entry entry = entries.get(index);
+            int y = 38 + index * 36;
+            if (entry.icon() != null) {
+                icons.add(new IconPlacement(entry.icon(), iconX, y));
             }
+            Component label = entry.version().isBlank() ? entry.name() : Component.empty()
+                .append(entry.name())
+                .append(Component.literal("  " + entry.version()).withStyle(ChatFormatting.GRAY));
+            addRenderableWidget(Button.builder(label, button ->
+                minecraft.gui.setScreen(entry.createScreen(this)))
+                .bounds(buttonX, y, MOD_BUTTON_WIDTH, MOD_BUTTON_HEIGHT)
+                .build());
         }
 
         int footerY = ElibScreenStyle.footerButtonY(height);
@@ -69,16 +60,20 @@ public final class ElibModsScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         ElibScreenStyle.drawBackdrop(graphics, width, height);
+        graphics.centeredText(font, title, width / 2, 10, 0xFFFFFFFF);
+        if (empty) {
+            graphics.centeredText(font, NO_MODS, width / 2, 45, 0xFFFFFFFF);
+        }
         for (IconPlacement icon : icons) {
             graphics.outline(icon.x() - 1, icon.y() - 1, ICON_SIZE + 2, ICON_SIZE + 2, 0xFF777777);
-            // Minecraft 26.3 expects UVs in u0, u1, v0, v1 order.
+            // The texture overload takes UVs in u0, u1, v0, v1 order.
             graphics.blit(icon.texture(), icon.x(), icon.y(),
                 icon.x() + ICON_SIZE, icon.y() + ICON_SIZE,
                 0.0F, 1.0F, 0.0F, 1.0F);
         }
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
     }
 
     @Override

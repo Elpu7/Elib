@@ -1,7 +1,6 @@
 package dev.elpu7.elib.client;
 
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -23,10 +22,6 @@ public final class ElibConfigScreen extends Screen {
 
     @Override
     protected void init() {
-        StringWidget heading = new StringWidget(TITLE, font);
-        heading.setPosition((width - heading.getWidth()) / 2, 10);
-        addRenderableOnly(heading);
-
         Button optionsButton = addRenderableWidget(Button.builder(optionsButtonText(), button -> {
             ElibSettingsManager.setShowOptionsButton(!ElibSettingsManager.get().showOptionsButton);
             refreshButtons();
@@ -94,9 +89,10 @@ public final class ElibConfigScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         ElibScreenStyle.drawBackdrop(graphics, width, height);
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        graphics.centeredText(font, title, width / 2, 10, 0xFFFFFFFF);
+        super.extractRenderState(graphics);
     }
 
     private void refreshButtons() {

@@ -33,7 +33,7 @@ public final class ElibFaceButton extends AbstractButton {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(GuiGraphicsExtractor graphics) {
         extractDefaultSprite(graphics);
         Minecraft client = Minecraft.getInstance();
         if (client.player != null) {

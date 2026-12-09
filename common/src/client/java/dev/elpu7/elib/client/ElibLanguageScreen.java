@@ -41,9 +41,9 @@ final class ElibLanguageScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         ElibScreenStyle.drawBackdrop(graphics, width, height);
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
         graphics.centeredText(font, title, width / 2, 10, 0xFFFFFFFF);
         if (saveFailed) {
             graphics.centeredText(font, Component.translatable("screen.elib.language.save_failed"),
@@ -102,8 +102,7 @@ final class ElibLanguageScreen extends Screen {
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY,
-                                   boolean hovered, float partialTick) {
+        public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
             graphics.centeredText(font, name, getContentXMiddle(), getContentYMiddle() - 4, 0xFFFFFFFF);
         }
 
