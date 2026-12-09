@@ -10,7 +10,7 @@
     "issues": "https://github.com/Elpu7/elib/issues",
     "sources": "https://github.com/Elpu7/elib"
   },
-  "license": "MIT",
+  "license": "Apache-2.0",
   "icon": "assets/elib/icon.png",
   "environment": "client",
   "entrypoints": {

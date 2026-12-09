@@ -100,9 +100,6 @@ java {
 
 jar {
     archiveFileName = "${rootProject.archives_base_name}-${project.version}-quilt.jar"
-    from(rootProject.file('LICENSE')) {
-        rename { "${it}_${rootProject.archives_base_name}" }
-    }
 }
 
 tasks.named('runClient').configure {
@@ -122,12 +119,6 @@ publishing {
                 name = 'Elib for Quilt'
                 description = 'Client-side configuration library for Minecraft mods.'
                 url = 'https://github.com/Elpu7/Elib'
-                licenses {
-                    license {
-                        name = 'MIT License'
-                        url = 'https://opensource.org/licenses/MIT'
-                    }
-                }
                 developers {
                     developer {
                         id = 'Elpu7'
