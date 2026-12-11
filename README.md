@@ -6,6 +6,10 @@
   <img alt="Quilt supported" height="56" src="https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/supported/quilt_vector.svg">
 </p>
 
+<p align="center">
+  <a href="https://github.com/Elpu7/Elib/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/Elpu7/Elib/actions/workflows/ci.yml/badge.svg"></a>
+</p>
+
 Elib is a tiny client-side configuration library for mods. Used specifically in my (Elpu's) mods.
 
 ## Features
