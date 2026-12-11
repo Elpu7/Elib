@@ -5,7 +5,6 @@ import com.google.gson.GsonBuilder;
 import org.slf4j.Logger;
 
 import java.io.IOException;
-import java.io.Reader;
 import java.io.Writer;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -82,8 +81,10 @@ public final class JsonConfigStore<T> {
      * file is left in place and defaults are used only in memory.
      */
     public void load() {
-        try (Reader reader = Files.newBufferedReader(path)) {
-            T loaded = GSON.fromJson(reader, type);
+        try {
+            // Read first so Gson cannot wrap a filesystem error as a JSON parse error.
+            String json = Files.readString(path);
+            T loaded = GSON.fromJson(json, type);
             if (loaded == null) {
                 throw new IllegalArgumentException("Config file contains null");
             }
