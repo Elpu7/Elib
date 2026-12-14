@@ -18,6 +18,9 @@ Elib is a tiny client-side configuration library for mods. Used specifically in 
 - Quick access from Minecraft’s Options menu
 - ModMenu support
 - Centralized translations for supported mods, with 20 languages
+- Elib also provides some QoL features (configurable):
+  - **Fog** has separate visibility controls for distance, environment, water, lava, and powder snow.
+  - **Effects** lets you hide the visuals from Darkness and the carved pumpkin mask.
 - Client-side only
 
 ## Requirements

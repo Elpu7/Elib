@@ -54,6 +54,8 @@ dependencies {
     implementation "org.quiltmc:quilt-loader:${project.quilt_loader_version}"
 
     // Fabric Loom does not read Quilt Loader's installer metadata.
+    // Bundled by Quilt Loader at runtime, like Sponge Mixin.
+    compileOnly "io.github.llamalad7:mixinextras-fabric:0.5.5"
     compileOnly "net.fabricmc:sponge-mixin:0.17.4+mixin.0.8.7"
     runtimeOnly "net.fabricmc:sponge-mixin:0.17.4+mixin.0.8.7"
     runtimeOnly "org.quiltmc:quilt-json5:1.0.4+final"

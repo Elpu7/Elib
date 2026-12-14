@@ -56,6 +56,11 @@ public final class ElibConfigScreen extends Screen {
                 ElibScreenStyle.BUTTON_WIDTH * 2 + ElibScreenStyle.BUTTON_GAP, 20)
             .tooltip(Tooltip.create(Component.translatable("screen.elib.language.info"))).build());
 
+        addRenderableWidget(Button.builder(ElibQolScreen.TITLE,
+            button -> minecraft.gui.setScreen(new ElibQolScreen(this)))
+            .bounds((width - ElibScreenStyle.BUTTON_WIDTH) / 2, 122,
+                ElibScreenStyle.BUTTON_WIDTH, Button.DEFAULT_HEIGHT).build());
+
         optionsButton.active = !ElibSettingsManager.get().showOptionsButton
             || ElibSettingsManager.canHideOptionsButton();
         modMenuButton.active = ElibSettingsManager.isModMenuAvailable()

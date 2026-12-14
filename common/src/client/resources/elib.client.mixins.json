@@ -5,7 +5,12 @@
   "compatibilityLevel": "JAVA_25",
   "client": [
     "OptionsScreenMixin",
-    "LanguageMixin"
+    "LanguageMixin",
+    "GameRendererMixin",
+    "MobEffectFogEnvironmentMixin",
+    "FogRendererMixin",
+    "LightmapRenderStateExtractorMixin",
+    "HudMixin"
   ],
   "injectors": {
     "defaultRequire": 1

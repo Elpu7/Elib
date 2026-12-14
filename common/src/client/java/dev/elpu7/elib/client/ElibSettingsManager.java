@@ -110,11 +110,15 @@ public final class ElibSettingsManager {
         get().showOptionsButton = true;
         get().modMenuIntegration = true;
         get().configNotifications = true;
+        get().noDarknessAndBlindness = false;
+        get().setFogHidden(false);
+        get().noPumpkinOverlay = false;
         get().language = ElibLanguage.AUTOMATIC;
         return save();
     }
 
     private static void sanitize(ElibSettings settings) {
+        settings.migrateLegacyFog();
         settings.language = ElibLanguage.normalizePreference(settings.language);
         if (!settings.showOptionsButton && !settings.modMenuIntegration) {
             settings.showOptionsButton = true;
