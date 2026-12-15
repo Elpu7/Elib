@@ -7,7 +7,26 @@ plugins {
 group = project.maven_group
 version = project.mod_version
 
+def withCompanionMods = providers.gradleProperty('withCompanionMods').isPresent()
+
 subprojects {
+    def companionMods = objects.fileCollection()
+    extensions.add('companionMods', companionMods)
+    if (withCompanionMods) {
+        // The sibling builds share module names such as dev.elpu7:fabric.
+        // Resolve each artifact separately to avoid Gradle selecting one for both.
+        ['easy-freecam', 'piechart'].each { mod ->
+            def artifact = configurations.detachedConfiguration(
+                dependencies.create("dev.elpu7:${mod}-${name}:local"))
+            artifact.transitive = false
+            artifact.attributes {
+                attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+                attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
+            }
+            companionMods.from(artifact)
+        }
+    }
+
     group = rootProject.maven_group
     version = rootProject.mod_version
 

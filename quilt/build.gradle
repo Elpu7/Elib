@@ -75,17 +75,16 @@ processResources {
         into 'assets'
     }
 
-    inputs.property 'version', project.version
-    inputs.property 'minecraft_dependency', project.minecraft_dependency
-    inputs.property 'quilt_loader_dependency', project.quilt_loader_dependency
+    def replacements = [
+        version: project.version,
+        minecraft_dependency: project.minecraft_dependency,
+        quilt_loader_dependency: project.quilt_loader_dependency
+    ]
+    inputs.properties replacements
     filteringCharset = 'UTF-8'
 
     filesMatching('quilt.mod.json') {
-        expand(
-            version: project.version,
-            minecraft_dependency: project.minecraft_dependency,
-            quilt_loader_dependency: project.quilt_loader_dependency
-        )
+        expand replacements
     }
 }
 
@@ -104,11 +103,14 @@ jar {
     archiveFileName = "${rootProject.archives_base_name}-${project.version}-quilt.jar"
 }
 
+def companions = project.companionMods
 tasks.named('runClient').configure {
-    dependsOn tasks.named('jar')
+    def elibJar = tasks.named('jar', Jar)
+    dependsOn elibJar, companions
 
     doFirst {
-        systemProperty 'loader.addMods', tasks.named('jar').get().archiveFile.get().asFile.absolutePath
+        def mods = [elibJar.get().archiveFile.get().asFile] + companions.files
+        systemProperty 'loader.addMods', mods.join(File.pathSeparator)
     }
 }
 

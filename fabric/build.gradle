@@ -66,17 +66,16 @@ processResources {
         into 'assets'
     }
 
-    inputs.property 'version', project.version
-    inputs.property 'minecraft_dependency', project.minecraft_dependency
-    inputs.property 'loader_dependency', project.loader_dependency
+    def replacements = [
+        version: project.version,
+        minecraft_dependency: project.minecraft_dependency,
+        loader_dependency: project.loader_dependency
+    ]
+    inputs.properties replacements
     filteringCharset = 'UTF-8'
 
     filesMatching('fabric.mod.json') {
-        expand(
-            version: project.version,
-            minecraft_dependency: project.minecraft_dependency,
-            loader_dependency: project.loader_dependency
-        )
+        expand replacements
     }
 }
 
@@ -93,6 +92,16 @@ java {
 
 jar {
     archiveFileName = "${rootProject.archives_base_name}-${project.version}-fabric.jar"
+}
+
+if (providers.gradleProperty('withCompanionMods').isPresent()) {
+    def companions = project.companionMods
+    tasks.named('runClient', JavaExec).configure {
+        dependsOn companions
+        doFirst {
+            systemProperty 'fabric.addMods', companions.files.join(File.pathSeparator)
+        }
+    }
 }
 
 publishing {

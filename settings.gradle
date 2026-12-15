@@ -15,3 +15,16 @@ pluginManagement {
 rootProject.name = 'elib'
 
 include 'fabric', 'quilt', 'neoforge'
+
+if (providers.gradleProperty('withCompanionMods').isPresent()) {
+    // Resolve only the requested loader's JARs from the sibling builds.
+    ['easy-freecam': '../Easy-freecam', 'piechart': '../PieChart'].each { mod, directory ->
+        includeBuild(directory) {
+            dependencySubstitution {
+                ['fabric', 'quilt', 'neoforge'].each { loader ->
+                    substitute module("dev.elpu7:${mod}-${loader}") using project(":${loader}")
+                }
+            }
+        }
+    }
+}

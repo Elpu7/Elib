@@ -40,3 +40,9 @@ Elib is a tiny client-side configuration library for mods. Used specifically in 
 
 ## For Developers
 See [the documentation](https://github.com/Elpu7/Elib/wiki)
+
+### Testing with Easy Freecam and PieChart
+
+Keep the three checkouts next to one another as `Elib`, `Easy-freecam` and `PieChart`. From Elib, run `./gradlew :fabric:runClient -PwithCompanionMods`. Use `:quilt:runClient` or `:neoforge:runClient` for the other loaders.
+
+Gradle builds the matching local JARs and loads them together with Elib. If the run's `mods` folder contains manually installed copies of these mods, move those copies out before running.

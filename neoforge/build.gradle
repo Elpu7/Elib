@@ -40,6 +40,13 @@ neoForge {
     }
 }
 
+if (providers.gradleProperty('withCompanionMods').isPresent()) {
+    dependencies {
+        // File dependencies keep the companions' published Elib dependency off this run's classpath.
+        runtimeOnly files(project.companionMods)
+    }
+}
+
 processResources {
     from(rootProject.file('common/src/main/assets')) {
         into 'assets'
@@ -67,6 +74,13 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(25)
     withSourcesJar()
     withJavadocJar()
+}
+
+tasks.named('downloadAssets').configure {
+    // Match the Java toolchain already required by the 26.4 client.
+    javaExecutable.set(javaToolchains.launcherFor(java.toolchain).map {
+        it.executablePath.asFile.absolutePath
+    })
 }
 
 jar {
