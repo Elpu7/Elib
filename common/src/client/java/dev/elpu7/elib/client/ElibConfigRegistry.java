@@ -44,10 +44,11 @@ public final class ElibConfigRegistry {
         if (modId.isBlank()) {
             throw new IllegalArgumentException("modId must not be blank");
         }
-        ENTRIES.put(modId, new Entry(modId, Objects.requireNonNull(name, "name"),
+        Entry entry = new Entry(modId, Objects.requireNonNull(name, "name"),
             Objects.requireNonNull(version, "version"), icon,
-            Objects.requireNonNull(screenFactory, "screenFactory")));
+            Objects.requireNonNull(screenFactory, "screenFactory"));
         ElibLanguage.register(modId, screenFactory.getClass());
+        ENTRIES.put(modId, entry);
     }
 
     /**

@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -73,6 +74,27 @@ final class JsonConfigStoreTest {
         assertTrue(Files.isDirectory(path));
         assertFalse(store.save());
         assertTrue(Files.isDirectory(path));
+    }
+
+    @Test
+    void refusesSavesAfterReadFailureUntilSuccessfulReload() throws IOException {
+        Path path = directory.resolve("settings.json");
+        byte[] unreadable = {(byte) 0xc3, 0x28};
+        Files.write(path, unreadable);
+        JsonConfigStore<TestConfig> store = createStore(path);
+
+        store.load();
+        assertEquals(5.0D, store.get().speed);
+        assertFalse(store.save());
+        store.get().speed = 9.0D;
+        assertFalse(store.save());
+        assertArrayEquals(unreadable, Files.readAllBytes(path));
+
+        Files.writeString(path, "{\"speed\": 7.0}");
+        assertFalse(store.save());
+        store.load();
+        assertEquals(7.0D, store.get().speed);
+        assertTrue(store.save());
     }
 
     private static JsonConfigStore<TestConfig> createStore(Path path) {

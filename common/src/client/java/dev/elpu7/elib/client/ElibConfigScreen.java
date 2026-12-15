@@ -14,6 +14,7 @@ public final class ElibConfigScreen extends Screen {
     private static final Component MODMENU_UNAVAILABLE = Component.translatable("screen.elib.modmenu_unavailable");
 
     private final Screen parent;
+    private boolean saveFailed;
 
     public ElibConfigScreen(Screen parent) {
         super(TITLE);
@@ -23,20 +24,17 @@ public final class ElibConfigScreen extends Screen {
     @Override
     protected void init() {
         Button optionsButton = addRenderableWidget(Button.builder(optionsButtonText(), button -> {
-            ElibSettingsManager.setShowOptionsButton(!ElibSettingsManager.get().showOptionsButton);
-            refreshButtons();
+            refreshButtons(ElibSettingsManager.setShowOptionsButton(!ElibSettingsManager.get().showOptionsButton));
         }).bounds(ElibScreenStyle.leftButtonX(width), 38,
             ElibScreenStyle.BUTTON_WIDTH, 20).build());
 
         Button modMenuButton = addRenderableWidget(Button.builder(modMenuButtonText(), button -> {
-            ElibSettingsManager.setModMenuIntegration(!ElibSettingsManager.get().modMenuIntegration);
-            refreshButtons();
+            refreshButtons(ElibSettingsManager.setModMenuIntegration(!ElibSettingsManager.get().modMenuIntegration));
         }).bounds(ElibScreenStyle.rightButtonX(width), 38,
             ElibScreenStyle.BUTTON_WIDTH, 20).build());
 
         addRenderableWidget(Button.builder(configNotificationsButtonText(), button -> {
-            ElibSettingsManager.setConfigNotifications(!ElibSettingsManager.get().configNotifications);
-            refreshButtons();
+            refreshButtons(ElibSettingsManager.setConfigNotifications(!ElibSettingsManager.get().configNotifications));
         }).bounds(ElibScreenStyle.leftButtonX(width), 66,
             ElibScreenStyle.BUTTON_WIDTH, 20).build());
 
@@ -79,13 +77,14 @@ public final class ElibConfigScreen extends Screen {
         int footerY = ElibScreenStyle.footerButtonY(height);
         addRenderableWidget(Button.builder(Component.translatable("screen.elib.reset_defaults"), button -> {
             boolean notificationsWereEnabled = ElibSettingsManager.get().configNotifications;
-            if (ElibSettingsManager.resetToDefaults()) {
+            boolean saved = ElibSettingsManager.resetToDefaults();
+            if (saved) {
                 ElibLanguage.refresh();
                 if (notificationsWereEnabled) {
                     ElibConfigNotifications.reset();
                 }
             }
-            refreshButtons();
+            refreshButtons(saved);
         }).bounds(ElibScreenStyle.leftButtonX(width), footerY,
             ElibScreenStyle.BUTTON_WIDTH, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("screen.elib.done"), button -> onClose())
@@ -98,10 +97,17 @@ public final class ElibConfigScreen extends Screen {
         ElibScreenStyle.drawBackdrop(graphics, width, height);
         graphics.centeredText(font, title, width / 2, 10, 0xFFFFFFFF);
         super.extractRenderState(graphics);
+        if (saveFailed) {
+            graphics.centeredText(font, Component.translatable("screen.elib.qol.save_failed"),
+                width / 2, 22, 0xFFFF5555);
+        }
     }
 
-    private void refreshButtons() {
-        minecraft.gui.setScreen(new ElibConfigScreen(parent));
+    private void refreshButtons(boolean saved) {
+        saveFailed = !saved;
+        if (saved) {
+            rebuildWidgets();
+        }
     }
 
     private static Component optionsButtonText() {

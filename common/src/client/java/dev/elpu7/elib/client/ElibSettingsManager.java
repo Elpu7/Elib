@@ -3,6 +3,7 @@ package dev.elpu7.elib.client;
 import dev.elpu7.elib.config.JsonConfigStore;
 import java.nio.file.Path;
 import java.util.Objects;
+import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -64,21 +65,18 @@ public final class ElibSettingsManager {
         if (!enabled && !canHideOptionsButton()) {
             return false;
         }
-        get().showOptionsButton = enabled;
-        return save();
+        return update(settings -> settings.showOptionsButton = enabled);
     }
 
     public static boolean setModMenuIntegration(boolean enabled) {
         if (!enabled && !canDisableModMenuIntegration()) {
             return false;
         }
-        get().modMenuIntegration = enabled;
-        return save();
+        return update(settings -> settings.modMenuIntegration = enabled);
     }
 
     public static boolean setConfigNotifications(boolean enabled) {
-        get().configNotifications = enabled;
-        return save();
+        return update(settings -> settings.configNotifications = enabled);
     }
 
     /**
@@ -97,24 +95,24 @@ public final class ElibSettingsManager {
      * @return whether the preference was saved
      */
     public static boolean setLanguage(String language) {
-        String previous = get().language;
-        get().language = ElibLanguage.normalizePreference(language);
-        if (save()) {
-            return true;
-        }
-        get().language = previous;
-        return false;
+        return update(settings -> settings.language = ElibLanguage.normalizePreference(language));
     }
 
     public static boolean resetToDefaults() {
-        get().showOptionsButton = true;
-        get().modMenuIntegration = true;
-        get().configNotifications = true;
-        get().noDarknessAndBlindness = false;
-        get().setFogHidden(false);
-        get().noPumpkinOverlay = false;
-        get().language = ElibLanguage.AUTOMATIC;
-        return save();
+        return update(settings -> settings.copyFrom(new ElibSettings()));
+    }
+
+    private static boolean update(Consumer<ElibSettings> change) {
+        ElibSettings live = get();
+        ElibSettings previous = new ElibSettings();
+        previous.copyFrom(live);
+        change.accept(live);
+        if (save()) {
+            return true;
+        }
+        // Open screens hold references to this instance.
+        live.copyFrom(previous);
+        return false;
     }
 
     private static void sanitize(ElibSettings settings) {

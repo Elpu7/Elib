@@ -10,6 +10,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class ElibSettingsManagerTest {
@@ -60,6 +61,8 @@ final class ElibSettingsManagerTest {
         assertEquals(List.of(false, true, false, true, true), fogSettings(saved));
         assertTrue(saved.noPumpkinOverlay);
 
+        verifyFailedChangesKeepLiveSettings(configFile);
+
         ElibSettingsManager.get().noDistanceFog = true;
         ElibSettingsManager.get().noWaterFog = true;
         assertTrue(ElibSettingsManager.resetToDefaults());
@@ -70,6 +73,33 @@ final class ElibSettingsManagerTest {
         assertFalse(ElibSettingsManager.get().noDarknessAndBlindness);
         assertEquals(List.of(false, false, false, false, false), fogSettings(ElibSettingsManager.get()));
         assertFalse(ElibSettingsManager.get().noPumpkinOverlay);
+    }
+
+    private static void verifyFailedChangesKeepLiveSettings(Path configFile) throws Exception {
+        ElibSettings live = ElibSettingsManager.get();
+        Gson gson = new Gson();
+        String previous = gson.toJson(live);
+        Path saved = Files.move(configFile, configFile.resolveSibling("original.json"));
+        Files.createDirectory(configFile);
+        try {
+            assertFalse(ElibSettingsManager.setModMenuIntegration(true));
+            assertEquals(previous, gson.toJson(live));
+            assertFalse(ElibSettingsManager.setConfigNotifications(true));
+            assertEquals(previous, gson.toJson(live));
+            assertFalse(ElibSettingsManager.setLanguage("de_de"));
+            assertEquals(previous, gson.toJson(live));
+            assertFalse(ElibSettingsManager.resetToDefaults());
+            assertSame(live, ElibSettingsManager.get());
+            assertEquals(previous, gson.toJson(live));
+            live.modMenuIntegration = true;
+            assertFalse(ElibSettingsManager.setShowOptionsButton(false));
+            assertTrue(live.showOptionsButton);
+            live.modMenuIntegration = false;
+        } finally {
+            Files.delete(configFile);
+            Files.move(saved, configFile);
+        }
+        assertEquals(previous, gson.toJson(gson.fromJson(Files.readString(configFile), ElibSettings.class)));
     }
 
     private static List<Boolean> fogSettings(ElibSettings settings) {

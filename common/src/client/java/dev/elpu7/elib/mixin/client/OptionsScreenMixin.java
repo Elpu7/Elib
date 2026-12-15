@@ -26,9 +26,6 @@ public abstract class OptionsScreenMixin extends Screen {
     @Inject(method = "init", at = @At("TAIL"))
     private void elib$addOpenButton(CallbackInfo callbackInfo) {
         elib$openButton = null;
-        if (!ElibSettingsManager.shouldShowOptionsButton()) {
-            return;
-        }
         Button doneButton = elib$findDoneButton();
         if (doneButton == null) {
             return;
@@ -61,6 +58,9 @@ public abstract class OptionsScreenMixin extends Screen {
 
     @Unique
     private void elib$positionOpenButton(Button doneButton) {
+        boolean visible = ElibSettingsManager.shouldShowOptionsButton();
+        elib$openButton.setVisible(visible);
+        elib$openButton.active = visible;
         int x = doneButton.getRight() + 4;
         if (x + 20 > width) {
             x = doneButton.getX() - 24;

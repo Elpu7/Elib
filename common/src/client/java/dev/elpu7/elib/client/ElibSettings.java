@@ -18,6 +18,21 @@ public final class ElibSettings {
     @SerializedName("noFog")
     private Boolean legacyNoFog;
 
+    void copyFrom(ElibSettings source) {
+        showOptionsButton = source.showOptionsButton;
+        modMenuIntegration = source.modMenuIntegration;
+        configNotifications = source.configNotifications;
+        noDarknessAndBlindness = source.noDarknessAndBlindness;
+        noDistanceFog = source.noDistanceFog;
+        noAtmosphericFog = source.noAtmosphericFog;
+        noWaterFog = source.noWaterFog;
+        noLavaFog = source.noLavaFog;
+        noPowderSnowFog = source.noPowderSnowFog;
+        noPumpkinOverlay = source.noPumpkinOverlay;
+        language = source.language;
+        legacyNoFog = source.legacyNoFog;
+    }
+
     void migrateLegacyFog() {
         if (Boolean.TRUE.equals(legacyNoFog)) {
             setFogHidden(true);

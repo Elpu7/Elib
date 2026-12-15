@@ -32,6 +32,7 @@ public final class JsonConfigStore<T> {
     private final Consumer<T> sanitize;
     private final Logger logger;
     private T config;
+    private boolean saveBlocked;
 
     /**
      * Creates a store with the caller's defaults and validation rules.
@@ -78,7 +79,8 @@ public final class JsonConfigStore<T> {
     /**
      * Loads the file, creating it with defaults only when it is missing.
      * A malformed file is backed up before defaults are saved. An unreadable
-     * file is left in place and defaults are used only in memory.
+     * file is left in place and defaults are used only in memory. If reading or
+     * backing up fails, saves are blocked until a subsequent load succeeds.
      */
     public void load() {
         try {
@@ -90,17 +92,23 @@ public final class JsonConfigStore<T> {
             }
             sanitize.accept(loaded);
             config = loaded;
+            saveBlocked = false;
         } catch (NoSuchFileException exception) {
+            // A dangling symbolic link must not be replaced with a new file.
+            saveBlocked = !Files.notExists(path, java.nio.file.LinkOption.NOFOLLOW_LINKS);
             config = newDefaults();
-            save();
+            if (!saveBlocked) {
+                save();
+            }
         } catch (IOException exception) {
+            saveBlocked = true;
             logger.error("Failed to read config {}; using defaults without overwriting it", path, exception);
             config = newDefaults();
         } catch (RuntimeException exception) {
             logger.error("Failed to parse config {}; using defaults", path, exception);
-            boolean backedUp = backupBrokenConfig();
+            saveBlocked = !backupBrokenConfig();
             config = newDefaults();
-            if (backedUp) {
+            if (!saveBlocked) {
                 save();
             }
         }
@@ -112,6 +120,10 @@ public final class JsonConfigStore<T> {
      * @return {@code true} if the configuration was written successfully
      */
     public boolean save() {
+        if (saveBlocked) {
+            logger.warn("Refusing to overwrite unreadable or unbacked config {}", path);
+            return false;
+        }
         Path temporaryPath = null;
 
         try {
