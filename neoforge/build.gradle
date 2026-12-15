@@ -29,6 +29,7 @@ neoForge {
     runs {
         client {
             client()
+            disableIdeRun()
             gameDirectory = rootProject.file('run/neoforge')
         }
     }

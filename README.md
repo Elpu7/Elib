@@ -46,3 +46,9 @@ See [the documentation](https://github.com/Elpu7/Elib/wiki)
 Keep the three checkouts next to one another as `Elib`, `Easy-freecam` and `PieChart`. From Elib, run `./gradlew :fabric:runClient -PwithCompanionMods`. Use `:quilt:runClient` or `:neoforge:runClient` for the other loaders.
 
 Gradle builds the matching local JARs and loads them together with Elib. If the run's `mods` folder contains manually installed copies of these mods, move those copies out before running.
+
+### Publishing to Maven
+
+Set `Elpu7Username` and `Elpu7Password` in the Elib checkout’s ignored `maven.local.properties` file. Use your Maven publishing token as the password and restrict the file to your account with `chmod 600 maven.local.properties`.
+
+Run `./gradlew --no-daemon build publishAllPublicationsToElpu7Repository` from the Elib checkout. The `ELPU7_MAVEN_USER` and `ELPU7_MAVEN_TOKEN` environment variables can still supply credentials for a single session. Local `file:` staging requires no credentials.

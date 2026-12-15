@@ -8,6 +8,13 @@ group = project.maven_group
 version = project.mod_version
 
 def withCompanionMods = providers.gradleProperty('withCompanionMods').isPresent()
+def releaseRepository = 'https://maven.elpu7.dev/releases'
+def localMavenCredentials = providers.fileContents(layout.projectDirectory.file('maven.local.properties'))
+    .asText.map { text ->
+        def credentials = new Properties()
+        credentials.load(new StringReader(text))
+        credentials
+    }
 
 subprojects {
     def companionMods = objects.fileCollection()
@@ -51,11 +58,21 @@ subprojects {
                 maven {
                     name = 'Elpu7'
                     url = uri(providers.gradleProperty('elibMavenUrl')
-                        .orElse('https://maven.elpu7.dev/releases').get())
+                        .orElse(releaseRepository).get())
                     if (url.scheme != 'file') {
+                        def mavenUser = providers.environmentVariable('ELPU7_MAVEN_USER')
+                        def mavenToken = providers.environmentVariable('ELPU7_MAVEN_TOKEN')
+                        def isReleaseRepository = url.toString() in [releaseRepository, releaseRepository + '/']
+
                         credentials {
-                            username = providers.environmentVariable('ELPU7_MAVEN_USER').orNull
-                            password = providers.environmentVariable('ELPU7_MAVEN_TOKEN').orNull
+                            if (isReleaseRepository && !mavenUser.isPresent() && !mavenToken.isPresent()) {
+                                def localCredentials = localMavenCredentials.orNull
+                                username = localCredentials?.getProperty('Elpu7Username')
+                                password = localCredentials?.getProperty('Elpu7Password')
+                            } else {
+                                username = mavenUser.orNull
+                                password = mavenToken.orNull
+                            }
                         }
                         authentication {
                             basic(BasicAuthentication)
