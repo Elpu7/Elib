@@ -100,7 +100,7 @@ final class ElibLanguageTest {
 
     @Test
     void elibLoadsOtherModsTranslationsFromItsOwnResources() {
-        assertEquals("Vaihda Freecamin tilaa", ElibLanguage.translations("easy-freecam", "fi_fi")
+        assertEquals("Freecam päälle tai pois", ElibLanguage.translations("easy-freecam", "fi_fi")
             .get("key.easy-freecam.toggle_freecam"));
         assertEquals("Esikatselu", ElibLanguage.translations("piechart", "fi_fi")
             .get("screen.piechart.preview"));
