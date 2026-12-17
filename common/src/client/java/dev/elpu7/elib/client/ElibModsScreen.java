@@ -1,6 +1,12 @@
 package dev.elpu7.elib.client;
 
+import com.mojang.blaze3d.platform.NativeImage;
+import java.io.IOException;
+import java.net.URL;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -8,8 +14,11 @@ import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.texture.TextureContents;
+import net.minecraft.client.renderer.texture.TextureProvider2d;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.ResourceManager;
 
 public final class ElibModsScreen extends Screen {
     private static final Component TITLE = Component.translatable("screen.elib.title");
@@ -20,6 +29,7 @@ public final class ElibModsScreen extends Screen {
 
     private final Screen parent;
     private final Screen rootParent;
+    private final Map<Identifier, Optional<Identifier>> bundledIcons = new HashMap<>();
     private ModList list;
 
     public ElibModsScreen(Screen parent, Screen rootParent) {
@@ -59,6 +69,43 @@ public final class ElibModsScreen extends Screen {
         minecraft.gui.setScreen(parent);
     }
 
+    @Override
+    public void removed() {
+        var textures = minecraft.getTextureManager();
+        bundledIcons.values().forEach(icon -> icon.ifPresent(textures::release));
+        bundledIcons.clear();
+        super.removed();
+    }
+
+    private Identifier resolveIcon(ElibConfigRegistry.Entry entry) {
+        Identifier icon = entry.icon();
+        if (icon == null || minecraft.getResourceManager().getResource(icon).isPresent()) {
+            return icon;
+        }
+        return bundledIcons.computeIfAbsent(icon, key -> registerBundledIcon(entry, key)).orElse(null);
+    }
+
+    private Optional<Identifier> registerBundledIcon(ElibConfigRegistry.Entry entry, Identifier icon) {
+        // Bare Quilt does not expose mod assets through Minecraft's resource manager.
+        String path = "/assets/" + icon.getNamespace() + "/" + icon.getPath();
+        URL resource = entry.screenFactory().getClass().getResource(path);
+        if (resource == null) {
+            return Optional.empty();
+        }
+
+        Identifier texture = Identifier.fromNamespaceAndPath("elib",
+            "config_icons/" + icon.getNamespace() + "/" + icon.getPath());
+        minecraft.getTextureManager().registerProvider(texture, new TextureProvider2d() {
+            @Override
+            public TextureContents prepareState(ResourceManager resources, Identifier id) throws IOException {
+                try (var input = resource.openStream()) {
+                    return new TextureContents(NativeImage.read(input), null);
+                }
+            }
+        });
+        return Optional.of(texture);
+    }
+
     private final class ModList extends ContainerObjectSelectionList<ModEntry> {
         ModList() {
             super(ElibModsScreen.this.minecraft, ElibModsScreen.this.width,
@@ -87,10 +134,10 @@ public final class ElibModsScreen extends Screen {
 
     private final class ModEntry extends ContainerObjectSelectionList.Entry<ModEntry> {
         private final Button button;
-        private final Identifier icon;
+        private final ElibConfigRegistry.Entry entry;
 
         ModEntry(ElibConfigRegistry.Entry entry) {
-            icon = entry.icon();
+            this.entry = entry;
             Component label = entry.version().isBlank() ? entry.name() : Component.empty()
                 .append(entry.name())
                 .append(Component.literal("  " + entry.version()).withStyle(ChatFormatting.GRAY));
@@ -105,6 +152,7 @@ public final class ElibModsScreen extends Screen {
             int y = getContentYMiddle() - MOD_BUTTON_HEIGHT / 2;
             button.setPosition(x, y);
             button.extractRenderState(graphics);
+            Identifier icon = resolveIcon(entry);
             if (icon != null) {
                 int iconX = x - ICON_SIZE - 12;
                 graphics.outline(iconX - 1, y - 1, ICON_SIZE + 2, ICON_SIZE + 2, 0xFF777777);
