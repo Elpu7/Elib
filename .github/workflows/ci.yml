@@ -49,19 +49,24 @@ jobs:
             sed -n "s/^$1=//p" gradle.properties | tr -d '\r'
           }
 
-          minecraft_version=$(read_property minecraft_version)
-          mod_version=$(read_property mod_version)
-          archive_base_name=$(read_property archives_base_name)
-          gradle_version=$(./gradlew --version | awk '$1 == "Gradle" && NF == 2 { print $2 }')
-
-          for field in minecraft_version mod_version archive_base_name gradle_version; do
-            value=${!field}
+          write_metadata() {
+            local field=$1 value=$2
             if [[ ! "$value" =~ ^[[:alnum:].+_-]+$ ]]; then
               echo "::error::Missing or invalid build metadata for $field"
               exit 1
             fi
             printf '%s=%s\n' "$field" "$value" >> "$GITHUB_OUTPUT"
-          done
+          }
+
+          minecraft_version=$(read_property minecraft_version)
+          mod_version=$(read_property mod_version)
+          archive_base_name=$(read_property archives_base_name)
+          gradle_version=$(./gradlew --version | awk '$1 == "Gradle" && NF == 2 { print $2 }')
+
+          write_metadata minecraft_version "$minecraft_version"
+          write_metadata mod_version "$mod_version"
+          write_metadata archive_base_name "$archive_base_name"
+          write_metadata gradle_version "$gradle_version"
 
       - name: Build all loaders and run tests
         id: build
@@ -137,7 +142,7 @@ jobs:
             printf '| Mod version | %s |\n' "$MOD_VERSION"
             printf '| Java version | %s |\n' "$JAVA_VERSION"
             printf '| Gradle version | %s |\n' "$GRADLE_VERSION"
-            printf '| Commit SHA | `%s` |\n' "$GITHUB_SHA"
+            printf "| Commit SHA | \`%s\` |\n" "$GITHUB_SHA"
             if [[ -f "$RUNNER_TEMP/jar-validation.md" ]]; then
               echo
               cat "$RUNNER_TEMP/jar-validation.md"
