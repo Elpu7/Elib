@@ -38,6 +38,16 @@ Elib is a tiny client-side configuration library for mods. Used specifically in 
 
 - [Mod Menu](https://modrinth.com/mod/modmenu) (optional)
 
+## Verifying JAR provenance
+
+GitHub provides attestations for JARs from successful default-branch CI pushes and Modrinth publish runs. Sign in with `gh auth login`, then verify the downloaded JAR with the [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify). Extract the JAR first if you downloaded a CI artifact ZIP.
+
+```sh
+gh attestation verify path/to/elib.jar --repo Elpu7/Elib
+```
+
+Add `--source-digest COMMIT_SHA` to check a specific commit. Use `--signer-workflow Elpu7/Elib/.github/workflows/release.yml` to require the Modrinth release workflow, or use `ci.yml` in the same path for a CI artifact.
+
 ## For Developers
 See [the documentation](https://github.com/Elpu7/Elib/wiki)
 

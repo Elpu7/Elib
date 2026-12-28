@@ -19,6 +19,10 @@ jobs:
     name: Build and test Elib
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      fabric_jar: ${{ steps.fabric_jar.outputs.artifact-id }}
+      quilt_jar: ${{ steps.quilt_jar.outputs.artifact-id }}
+      neoforge_jar: ${{ steps.neoforge_jar.outputs.artifact-id }}
     defaults:
       run:
         shell: bash
@@ -78,6 +82,7 @@ jobs:
         run: python3 .github/scripts/validate_jars.py --report "$RUNNER_TEMP/jar-validation.md"
 
       - name: Upload Fabric JAR
+        id: fabric_jar
         if: ${{ !cancelled() && steps.jars.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -88,6 +93,7 @@ jobs:
           compression-level: 0
 
       - name: Upload Quilt JAR
+        id: quilt_jar
         if: ${{ !cancelled() && steps.jars.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -98,6 +104,7 @@ jobs:
           compression-level: 0
 
       - name: Upload NeoForge JAR
+        id: neoforge_jar
         if: ${{ !cancelled() && steps.jars.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -195,3 +202,41 @@ jobs:
             tar -xzf "$archive" actionlint
           )
           "$tool_dir/actionlint" -color
+
+  attest:
+    name: Attest validated CI JARs
+    needs: [build, actionlint]
+    if: ${{ github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Download the validated CI JARs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.fabric_jar }},${{ needs.build.outputs.quilt_jar }},${{ needs.build.outputs.neoforge_jar }}
+          path: ${{ runner.temp }}/elib-ci
+          merge-multiple: true
+
+      - name: Check that the three loader JARs are present
+        shell: bash
+        run: |
+          shopt -s nullglob
+          for loader in fabric quilt neoforge; do
+            jars=("$RUNNER_TEMP/elib-ci/"*-"$loader".jar)
+            if (( ${#jars[@]} != 1 )); then
+              echo "::error::Expected one validated JAR for $loader"
+              exit 1
+            fi
+          done
+
+      - name: Generate CI provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            ${{ runner.temp }}/elib-ci/*-fabric.jar
+            ${{ runner.temp }}/elib-ci/*-quilt.jar
+            ${{ runner.temp }}/elib-ci/*-neoforge.jar
