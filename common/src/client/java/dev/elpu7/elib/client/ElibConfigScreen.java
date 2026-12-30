@@ -1,6 +1,10 @@
 package dev.elpu7.elib.client;
 
+import java.util.List;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.ContainerObjectSelectionList;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -15,6 +19,7 @@ public final class ElibConfigScreen extends Screen {
 
     private final Screen parent;
     private boolean saveFailed;
+    private ConfigList list;
 
     public ElibConfigScreen(Screen parent) {
         super(TITLE);
@@ -23,41 +28,39 @@ public final class ElibConfigScreen extends Screen {
 
     @Override
     protected void init() {
-        Button optionsButton = addRenderableWidget(Button.builder(optionsButtonText(), button -> {
+        double scroll = list == null ? 0 : list.scrollAmount();
+        list = addRenderableWidget(new ConfigList());
+        Button optionsButton = Button.builder(optionsButtonText(), button -> {
             refreshButtons(ElibSettingsManager.setShowOptionsButton(!ElibSettingsManager.get().showOptionsButton));
-        }).bounds(ElibScreenStyle.leftButtonX(width), 38,
-            ElibScreenStyle.BUTTON_WIDTH, 20).build());
+        }).build();
 
-        Button modMenuButton = addRenderableWidget(Button.builder(modMenuButtonText(), button -> {
+        Button modMenuButton = Button.builder(modMenuButtonText(), button -> {
             refreshButtons(ElibSettingsManager.setModMenuIntegration(!ElibSettingsManager.get().modMenuIntegration));
-        }).bounds(ElibScreenStyle.rightButtonX(width), 38,
-            ElibScreenStyle.BUTTON_WIDTH, 20).build());
+        }).build();
 
-        addRenderableWidget(Button.builder(configNotificationsButtonText(), button -> {
+        Button notificationsButton = Button.builder(configNotificationsButtonText(), button -> {
             refreshButtons(ElibSettingsManager.setConfigNotifications(!ElibSettingsManager.get().configNotifications));
-        }).bounds(ElibScreenStyle.leftButtonX(width), 66,
-            ElibScreenStyle.BUTTON_WIDTH, 20).build());
+        }).build();
 
-        addRenderableWidget(Button.builder(MODS_BUTTON, button ->
-            minecraft.gui.setScreen(new ElibModsScreen(this, parent)))
-            .bounds(ElibScreenStyle.rightButtonX(width), 66,
-                ElibScreenStyle.BUTTON_WIDTH, 20).build());
+        Button modsButton = Button.builder(MODS_BUTTON, button ->
+            minecraft.gui.setScreen(new ElibModsScreen(this, parent))).build();
 
         Component languageName = ElibLanguage.AUTOMATIC.equals(ElibSettingsManager.languagePreference())
             ? Component.translatable("screen.elib.language.auto")
             : Component.literal(ElibLanguage.choices().stream()
                 .filter(choice -> choice.code().equals(ElibSettingsManager.languagePreference()))
                 .findFirst().orElseThrow().name());
-        addRenderableWidget(Button.builder(Component.translatable("screen.elib.language", languageName),
+        Button languageButton = Button.builder(Component.translatable("screen.elib.language", languageName),
             button -> minecraft.gui.setScreen(new ElibLanguageScreen(this)))
-            .bounds(ElibScreenStyle.leftButtonX(width), 94,
-                ElibScreenStyle.BUTTON_WIDTH * 2 + ElibScreenStyle.BUTTON_GAP, 20)
-            .tooltip(Tooltip.create(Component.translatable("screen.elib.language.info"))).build());
+            .tooltip(Tooltip.create(Component.translatable("screen.elib.language.info"))).build();
+        Button qolButton = Button.builder(ElibQolScreen.TITLE,
+            button -> minecraft.gui.setScreen(new ElibQolScreen(this))).build();
 
-        addRenderableWidget(Button.builder(ElibQolScreen.TITLE,
-            button -> minecraft.gui.setScreen(new ElibQolScreen(this)))
-            .bounds((width - ElibScreenStyle.BUTTON_WIDTH) / 2, 122,
-                ElibScreenStyle.BUTTON_WIDTH, Button.DEFAULT_HEIGHT).build());
+        list.addPair(optionsButton, modMenuButton);
+        list.addPair(notificationsButton, modsButton);
+        list.addRow(list.getRowWidth(), languageButton);
+        list.addRow(ElibScreenStyle.buttonWidth(width), qolButton);
+        list.setScrollAmount(scroll);
 
         optionsButton.active = !ElibSettingsManager.get().showOptionsButton
             || ElibSettingsManager.canHideOptionsButton();
@@ -86,10 +89,15 @@ public final class ElibConfigScreen extends Screen {
             }
             refreshButtons(saved);
         }).bounds(ElibScreenStyle.leftButtonX(width), footerY,
-            ElibScreenStyle.BUTTON_WIDTH, 20).build());
+            ElibScreenStyle.buttonWidth(width), 20).build());
         addRenderableWidget(Button.builder(Component.translatable("screen.elib.done"), button -> onClose())
             .bounds(ElibScreenStyle.rightButtonX(width), footerY,
-                ElibScreenStyle.BUTTON_WIDTH, 20).build());
+                ElibScreenStyle.buttonWidth(width), 20).build());
+    }
+
+    @Override
+    protected void repositionElements() {
+        rebuildWidgets();
     }
 
     @Override
@@ -130,5 +138,74 @@ public final class ElibConfigScreen extends Screen {
     @Override
     public void onClose() {
         minecraft.gui.setScreen(parent);
+    }
+
+    private final class ConfigList extends ContainerObjectSelectionList<ConfigRow> {
+        ConfigList() {
+            super(ElibConfigScreen.this.minecraft, ElibConfigScreen.this.width,
+                ElibScreenStyle.contentHeight(ElibConfigScreen.this.height), ElibScreenStyle.HEADER_HEIGHT, 28);
+            centerListVertically = false;
+        }
+
+        @Override
+        public int getRowWidth() {
+            return Math.min(ElibScreenStyle.BUTTON_WIDTH * 2 + ElibScreenStyle.BUTTON_GAP,
+                ElibConfigScreen.this.width - 24);
+        }
+
+        void addPair(Button first, Button second) {
+            int pairWidth = (getRowWidth() - ElibScreenStyle.BUTTON_GAP) / 2;
+            if (pairWidth >= Math.max(font.width(first.getMessage()), font.width(second.getMessage())) + 12) {
+                addRow(pairWidth, first, second);
+            } else {
+                addRow(getRowWidth(), first);
+                addRow(getRowWidth(), second);
+            }
+        }
+
+        void addRow(int buttonWidth, Button... buttons) {
+            for (Button button : buttons) {
+                button.setWidth(buttonWidth);
+            }
+            addEntry(new ConfigRow(List.of(buttons)));
+        }
+
+        @Override
+        protected void extractListBackground(GuiGraphicsExtractor graphics) {
+        }
+
+        @Override
+        protected void extractListSeparators(GuiGraphicsExtractor graphics) {
+        }
+    }
+
+    private static final class ConfigRow extends ContainerObjectSelectionList.Entry<ConfigRow> {
+        private final List<Button> buttons;
+
+        ConfigRow(List<Button> buttons) {
+            this.buttons = buttons;
+        }
+
+        @Override
+        public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
+            int rowWidth = buttons.size() * buttons.getFirst().getWidth()
+                + (buttons.size() - 1) * ElibScreenStyle.BUTTON_GAP;
+            int x = getContentXMiddle() - rowWidth / 2;
+            for (Button button : buttons) {
+                button.setPosition(x, getContentYMiddle() - button.getHeight() / 2);
+                button.extractRenderState(graphics);
+                x += button.getWidth() + ElibScreenStyle.BUTTON_GAP;
+            }
+        }
+
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return buttons;
+        }
+
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return buttons;
+        }
     }
 }

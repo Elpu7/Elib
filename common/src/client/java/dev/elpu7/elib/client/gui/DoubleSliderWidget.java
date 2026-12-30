@@ -64,9 +64,20 @@ public final class DoubleSliderWidget extends AbstractSliderButton {
      * @return the selected value after step rounding and range clamping
      */
     public double getActualValue() {
-        double actual = min + value * (max - min);
+        if (value <= 0.0D) {
+            return min;
+        }
+        if (value >= 1.0D) {
+            return max;
+        }
+        double span = max - min;
+        double actual = Double.isFinite(span) ? min + value * span : (1.0D - value) * min + value * max;
         if (step > 0.0D) {
-            actual = min + Math.round((actual - min) / step) * step;
+            // Scaling first also works when subtraction would overflow.
+            double steps = Double.isFinite(span) ? value * span / step : actual / step - min / step;
+            if (steps < 0x1.0p52) {
+                actual = Math.fma(Math.floor(steps + 0.5D), step, min);
+            }
         }
         return Math.clamp(actual, min, max);
     }
@@ -96,7 +107,6 @@ public final class DoubleSliderWidget extends AbstractSliderButton {
     @Override
     protected void applyValue() {
         onChanged.accept(getActualValue());
-        updateMessage();
     }
 
     private static double normalize(double actualValue, double min, double max) {
@@ -106,6 +116,14 @@ public final class DoubleSliderWidget extends AbstractSliderButton {
         if (!Double.isFinite(actualValue)) {
             return 0.0D;
         }
-        return Math.clamp((actualValue - min) / (max - min), 0.0D, 1.0D);
+        if (actualValue <= min) {
+            return 0.0D;
+        }
+        if (actualValue >= max) {
+            return 1.0D;
+        }
+        double span = max - min;
+        return Double.isFinite(span) ? (actualValue - min) / span
+            : (actualValue * 0.5D - min * 0.5D) / (max * 0.5D - min * 0.5D);
     }
 }
