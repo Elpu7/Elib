@@ -24,3 +24,6 @@ run
 # Gradle/Loom may write logs inside loader subprojects
 *.log
 *.log.gz
+
+# Local Maven publishing credentials
+/maven.local.properties
