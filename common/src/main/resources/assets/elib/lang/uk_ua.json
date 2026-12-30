@@ -18,5 +18,6 @@
   "screen.elib.language.info": "Застосовується до Elib і зареєстрованих модів.",
   "screen.elib.language.save_failed": "Не вдалося зберегти вибрану мову.",
   "screen.elib.done": "Готово",
-  "screen.elib.option": "%s: %s"
+  "screen.elib.option": "%s: %s",
+  "screen.elib.config.save_failed": "Не вдалося зберегти налаштування."
 }

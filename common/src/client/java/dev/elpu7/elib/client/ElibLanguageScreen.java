@@ -13,6 +13,7 @@ import net.minecraft.network.chat.Component;
 final class ElibLanguageScreen extends Screen {
     private final Screen parent;
     private LanguageList languages;
+    private Button done;
     private boolean saveFailed;
 
     ElibLanguageScreen(Screen parent) {
@@ -23,9 +24,16 @@ final class ElibLanguageScreen extends Screen {
     @Override
     protected void init() {
         languages = addRenderableWidget(new LanguageList());
-        addRenderableWidget(Button.builder(Component.translatable("screen.elib.done"), button -> apply())
-            .bounds((width - 200) / 2, ElibScreenStyle.footerButtonY(height), 200, 20).build());
+        done = addRenderableWidget(Button.builder(Component.translatable("screen.elib.done"), button -> apply()).build());
+        repositionElements();
         setInitialFocus(languages);
+    }
+
+    @Override
+    protected void repositionElements() {
+        languages.updateSizeAndPosition(width, Math.max(0, height - 46 - ElibScreenStyle.FOOTER_HEIGHT), 46);
+        done.setWidth(Math.min(200, width - 16));
+        done.setPosition((width - done.getWidth()) / 2, ElibScreenStyle.footerButtonY(height));
     }
 
     private void apply() {
@@ -59,7 +67,7 @@ final class ElibLanguageScreen extends Screen {
     private final class LanguageList extends ObjectSelectionList<LanguageEntry> {
         LanguageList() {
             super(ElibLanguageScreen.this.minecraft, ElibLanguageScreen.this.width,
-                Math.max(24, ElibLanguageScreen.this.height - 82), 46, 24);
+                Math.max(0, ElibLanguageScreen.this.height - 46 - ElibScreenStyle.FOOTER_HEIGHT), 46, 24);
             addChoice(ElibLanguage.AUTOMATIC, Component.translatable("screen.elib.language.auto"));
             for (ElibLanguage.Choice choice : ElibLanguage.choices()) {
                 addChoice(choice.code(), Component.literal(choice.name()));
@@ -102,8 +110,7 @@ final class ElibLanguageScreen extends Screen {
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY,
-                                   boolean hovered, float partialTick) {
+        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float partialTick) {
             graphics.centeredText(font, name, getContentXMiddle(), getContentYMiddle() - 4, 0xFFFFFFFF);
         }
 

@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -73,6 +74,53 @@ final class JsonConfigStoreTest {
         assertTrue(Files.isDirectory(path));
         assertFalse(store.save());
         assertTrue(Files.isDirectory(path));
+    }
+
+    @Test
+    void refusesSavesAfterReadFailureUntilSuccessfulReload() throws IOException {
+        Path path = directory.resolve("settings.json");
+        byte[] unreadable = {(byte) 0xc3, 0x28};
+        Files.write(path, unreadable);
+        JsonConfigStore<TestConfig> store = createStore(path);
+
+        store.load();
+        assertEquals(5.0D, store.get().speed);
+        assertFalse(store.save());
+        store.get().speed = 9.0D;
+        assertFalse(store.save());
+        assertArrayEquals(unreadable, Files.readAllBytes(path));
+
+        Files.writeString(path, "{\"speed\": 7.0}");
+        assertFalse(store.save());
+        store.load();
+        assertEquals(7.0D, store.get().speed);
+        assertTrue(store.save());
+    }
+
+    @Test
+    void savesThroughExistingSymlinkWithoutReplacingIt() throws IOException {
+        Path target = directory.resolve("real-settings.json");
+        Files.writeString(target, "{\"speed\": 7.0}");
+        Path link = Files.createSymbolicLink(directory.resolve("settings.json"), target.getFileName());
+        JsonConfigStore<TestConfig> store = createStore(link);
+        store.load();
+        assertEquals(7.0D, store.get().speed);
+
+        store.get().speed = 8.0D;
+        assertTrue(store.save());
+        assertTrue(Files.isSymbolicLink(link));
+        assertTrue(Files.readString(target).contains("\"speed\": 8.0"));
+    }
+
+    @Test
+    void preservesDanglingSymlinkAndDoesNotCreateItsTarget() throws IOException {
+        Path target = directory.resolve("missing.json");
+        Path link = Files.createSymbolicLink(directory.resolve("settings.json"), target.getFileName());
+        JsonConfigStore<TestConfig> store = createStore(link);
+        store.load();
+        assertFalse(store.save());
+        assertTrue(Files.isSymbolicLink(link));
+        assertFalse(Files.exists(target));
     }
 
     private static JsonConfigStore<TestConfig> createStore(Path path) {

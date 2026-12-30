@@ -12,6 +12,7 @@ final class ElibScreenStyle {
     static final int BUTTON_GAP = 8;
     static final int HEADER_HEIGHT = 33;
     static final int FOOTER_HEIGHT = 33;
+
     private static final Identifier MENU_LIST_BACKGROUND =
         Identifier.withDefaultNamespace("textures/gui/menu_list_background.png");
 
@@ -19,11 +20,19 @@ final class ElibScreenStyle {
     }
 
     static int leftButtonX(int width) {
-        return (width - BUTTON_WIDTH * 2 - BUTTON_GAP) / 2;
+        return (width - buttonWidth(width) * 2 - BUTTON_GAP) / 2;
     }
 
     static int rightButtonX(int width) {
-        return leftButtonX(width) + BUTTON_WIDTH + BUTTON_GAP;
+        return leftButtonX(width) + buttonWidth(width) + BUTTON_GAP;
+    }
+
+    static int buttonWidth(int width) {
+        return Math.min(BUTTON_WIDTH, Math.max(12, (width - 16 - BUTTON_GAP) / 2));
+    }
+
+    static int contentHeight(int height) {
+        return Math.max(0, height - HEADER_HEIGHT - FOOTER_HEIGHT);
     }
 
     static int footerButtonY(int height) {
@@ -32,7 +41,7 @@ final class ElibScreenStyle {
 
     static void drawBackdrop(GuiGraphicsExtractor graphics, int width, int height) {
         boolean inWorld = Minecraft.getInstance().level != null;
-        int listBottom = height - FOOTER_HEIGHT;
+        int listBottom = HEADER_HEIGHT + contentHeight(height);
         Identifier listBackground = inWorld
             ? AbstractSelectionList.INWORLD_MENU_LIST_BACKGROUND : MENU_LIST_BACKGROUND;
         Identifier headerSeparator = inWorld ? Screen.INWORLD_HEADER_SEPARATOR : Screen.HEADER_SEPARATOR;

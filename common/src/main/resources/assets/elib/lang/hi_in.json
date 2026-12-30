@@ -18,5 +18,6 @@
   "screen.elib.language.info": "Elib और पंजीकृत मॉड पर लागू होता है।",
   "screen.elib.language.save_failed": "भाषा की पसंद सहेजी नहीं जा सकी।",
   "screen.elib.done": "पूर्ण",
-  "screen.elib.option": "%s: %s"
+  "screen.elib.option": "%s: %s",
+  "screen.elib.config.save_failed": "सेटिंग सहेजी नहीं जा सकी।"
 }

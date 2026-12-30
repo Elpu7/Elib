@@ -18,5 +18,6 @@
   "screen.elib.language.info": "ينطبق على Elib والمودات المسجّلة.",
   "screen.elib.language.save_failed": "تعذّر حفظ اختيار اللغة.",
   "screen.elib.done": "تم",
-  "screen.elib.option": "%s: %s"
+  "screen.elib.option": "%s: %s",
+  "screen.elib.config.save_failed": "تعذر حفظ الإعداد."
 }

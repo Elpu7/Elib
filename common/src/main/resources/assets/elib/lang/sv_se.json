@@ -18,5 +18,6 @@
   "screen.elib.language.info": "Gäller Elib och registrerade moddar.",
   "screen.elib.language.save_failed": "Kunde inte spara språkvalet.",
   "screen.elib.done": "Klart",
-  "screen.elib.option": "%s: %s"
+  "screen.elib.option": "%s: %s",
+  "screen.elib.config.save_failed": "Kunde inte spara inställningen."
 }

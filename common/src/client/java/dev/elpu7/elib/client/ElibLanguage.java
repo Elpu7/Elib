@@ -6,9 +6,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.FormattedText;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.repository.PackSource;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.FormattedCharSequence;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -71,35 +75,87 @@ public final class ElibLanguage {
     /** Refreshes translated components after changing Elib's language preference. Call on the client thread. */
     public static void refresh() {
         // A new Language identity also invalidates Minecraft's cached translatable components.
-        Language.inject(wrap(Language.getInstance()));
+        Language.inject(Language.getInstance());
     }
 
     /**
      * Wraps a newly loaded Minecraft language. Used by Elib's client mixin on every language reload.
      *
      * @param language Minecraft's original language, or a previous Elib wrapper
-     * @return an overlay which only replaces keys supplied by registered mods
+     * @return an overlay for keys supplied by registered mods, preserving active resource pack translations
      */
     public static Language wrap(Language language) {
         Minecraft client = Minecraft.getInstance();
-        String clientLanguage = client != null && client.options != null ? client.options.languageCode : ENGLISH;
-        return wrap(language, ElibSettingsManager.languagePreference(), clientLanguage);
+        if (client == null || client.options == null) {
+            return wrap(language, ElibSettingsManager.languagePreference(), ENGLISH);
+        }
+        String clientLanguage = client.getLanguageManager() == null
+            ? client.options.languageCode : client.getLanguageManager().getSelected();
+        return wrap(language, ElibSettingsManager.languagePreference(), clientLanguage,
+            resourcePackTranslations(client.getResourceManager(), clientLanguage, client.options.resourcePacks));
     }
 
     static synchronized Language wrap(Language language, String preference, String clientLanguage) {
+        return wrap(language, preference, clientLanguage, Map.of());
+    }
+
+    static synchronized Language wrap(Language language, String preference, String clientLanguage,
+                                      Map<String, String> packTranslations) {
         Language base = language instanceof Overlay overlay ? overlay.base : language;
         String selected = resolve(preference, clientLanguage);
+        String clientCode = clientLocale(clientLanguage);
         Map<String, String> translations = new LinkedHashMap<>();
         for (String namespace : NAMESPACES.keySet()) {
-            translations.putAll(translations(namespace, selected));
+            Map<String, String> original = new LinkedHashMap<>(load(namespace, ENGLISH, false));
+            if (!ENGLISH.equals(clientCode)) {
+                original.putAll(load(namespace, clientCode, false));
+            }
+            translations(namespace, selected).forEach((key, value) -> {
+                // English from the mod JAR may be replaced by Elib's language.
+                // A pack-supplied key or a non-bundled value from another loader must win.
+                String loaded = base.getOrDefault(key);
+                if (!base.has(key) || (Objects.equals(original.get(key), loaded)
+                        && !Objects.equals(packTranslations.get(key), loaded))) {
+                    translations.put(key, value);
+                }
+            });
         }
         return new Overlay(base, Map.copyOf(translations));
     }
 
+    private static Map<String, String> resourcePackTranslations(ResourceManager resources, String clientLanguage,
+                                                                 List<String> selectedPacks) {
+        if (resources == null) {
+            return Map.of();
+        }
+        Map<String, String> translations = new LinkedHashMap<>();
+        String code = clientLocale(clientLanguage);
+        List<String> locales = ENGLISH.equals(code) ? List.of(ENGLISH) : List.of(ENGLISH, code);
+        for (String locale : locales) {
+            for (String namespace : resources.getNamespaces()) {
+                var location = Identifier.fromNamespaceAndPath(namespace, "lang/" + locale + ".json");
+                for (var resource : resources.getResourceStack(location)) {
+                    PackSource source = resource.source().location().source();
+                    if (source != PackSource.SERVER && source != PackSource.WORLD
+                            && !selectedPacks.contains(resource.sourcePackId())) {
+                        continue;
+                    }
+                    try (InputStream input = resource.open()) {
+                        Language.loadFromJson(input, translations::put);
+                    } catch (IOException | RuntimeException exception) {
+                        LOGGER.warn("Could not read pack translations {} from {}",
+                            location, resource.sourcePackId(), exception);
+                    }
+                }
+            }
+        }
+        return translations;
+    }
+
     static Map<String, String> translations(String namespace, String code) {
-        Map<String, String> result = new LinkedHashMap<>(load(namespace, ENGLISH));
+        Map<String, String> result = new LinkedHashMap<>(load(namespace, ENGLISH, false));
         if (!ENGLISH.equals(code)) {
-            result.putAll(load(namespace, code));
+            result.putAll(load(namespace, code, true));
         }
         return result;
     }
@@ -119,13 +175,18 @@ public final class ElibLanguage {
         return code == null ? "" : code.toLowerCase(Locale.ROOT).replace('-', '_');
     }
 
+    private static String clientLocale(String code) {
+        String normalized = normalizeCode(code);
+        return normalized.matches("[a-z0-9_]+") ? normalized : ENGLISH;
+    }
+
     private static boolean supported(String code) {
         return CHOICES.stream().anyMatch(choice -> choice.code().equals(code));
     }
 
-    private static Map<String, String> load(String namespace, String code) {
-        return CACHE.computeIfAbsent(namespace + "/" + code, ignored -> {
-            try (InputStream input = openTranslations(namespace, code)) {
+    private static Map<String, String> load(String namespace, String code, boolean central) {
+        return CACHE.computeIfAbsent(namespace + "/" + code + "/" + central, ignored -> {
+            try (InputStream input = openTranslations(namespace, code, central)) {
                 if (input == null) {
                     return Map.of();
                 }
@@ -146,8 +207,8 @@ public final class ElibLanguage {
         });
     }
 
-    private static InputStream openTranslations(String namespace, String code) {
-        if (!ENGLISH.equals(code)) {
+    private static InputStream openTranslations(String namespace, String code, boolean central) {
+        if (central && !ENGLISH.equals(code)) {
             InputStream bundled = ElibLanguage.class.getResourceAsStream(
                 "/assets/elib/translations/" + namespace + "/" + code + ".json");
             if (bundled != null) {
