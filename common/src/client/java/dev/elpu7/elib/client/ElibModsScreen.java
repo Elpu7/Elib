@@ -47,11 +47,16 @@ public final class ElibModsScreen extends Screen {
         int footerY = ElibScreenStyle.footerButtonY(height);
         addRenderableWidget(Button.builder(TITLE, button -> onClose())
             .bounds(ElibScreenStyle.leftButtonX(width), footerY,
-                ElibScreenStyle.BUTTON_WIDTH, 20).build());
+                ElibScreenStyle.buttonWidth(width), 20).build());
         addRenderableWidget(Button.builder(Component.translatable("screen.elib.done"), button ->
             minecraft.gui.setScreen(rootParent))
             .bounds(ElibScreenStyle.rightButtonX(width), footerY,
-                ElibScreenStyle.BUTTON_WIDTH, 20).build());
+                ElibScreenStyle.buttonWidth(width), 20).build());
+    }
+
+    @Override
+    protected void repositionElements() {
+        rebuildWidgets();
     }
 
     @Override
@@ -109,7 +114,7 @@ public final class ElibModsScreen extends Screen {
     private final class ModList extends ContainerObjectSelectionList<ModEntry> {
         ModList() {
             super(ElibModsScreen.this.minecraft, ElibModsScreen.this.width,
-                ElibModsScreen.this.height - ElibScreenStyle.HEADER_HEIGHT - ElibScreenStyle.FOOTER_HEIGHT,
+                ElibScreenStyle.contentHeight(ElibModsScreen.this.height),
                 ElibScreenStyle.HEADER_HEIGHT, MOD_BUTTON_HEIGHT + 6);
             centerListVertically = false;
             for (var entry : ElibConfigRegistry.entries()) {
@@ -119,7 +124,7 @@ public final class ElibModsScreen extends Screen {
 
         @Override
         public int getRowWidth() {
-            return MOD_BUTTON_WIDTH + 2 * (ICON_SIZE + 12);
+            return Math.min(MOD_BUTTON_WIDTH + 2 * (ICON_SIZE + 12) + 4, ElibModsScreen.this.width - 24);
         }
 
         // The parent screen already draws the list background and separators.
@@ -148,8 +153,10 @@ public final class ElibModsScreen extends Screen {
 
         @Override
         public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
-            int x = getContentXMiddle() - MOD_BUTTON_WIDTH / 2;
+            int buttonWidth = Math.max(12, getContentWidth() - 2 * (ICON_SIZE + 12));
+            int x = getContentXMiddle() - buttonWidth / 2;
             int y = getContentYMiddle() - MOD_BUTTON_HEIGHT / 2;
+            button.setWidth(buttonWidth);
             button.setPosition(x, y);
             button.extractRenderState(graphics);
             Identifier icon = resolveIcon(entry);

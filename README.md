@@ -62,3 +62,36 @@ Gradle builds the matching local JARs and loads them together with Elib. If the 
 Set `Elpu7Username` and `Elpu7Password` in the Elib checkout’s ignored `maven.local.properties` file. Use your Maven publishing token as the password and restrict the file to your account with `chmod 600 maven.local.properties`.
 
 Run `./gradlew --no-daemon build publishAllPublicationsToElpu7Repository` from the Elib checkout. The `ELPU7_MAVEN_USER` and `ELPU7_MAVEN_TOKEN` environment variables can still supply credentials for a single session. Local `file:` staging requires no credentials.
+
+## Branches and releases
+
+| Branch | Minecraft | Modrinth |
+| --- | --- | --- |
+| `master` | Latest development target | Preview |
+| `release/26.4.1` | 26.4.1 | Preview and publish |
+| `release/26.4` | 26.4 | Preview and publish |
+| `release/26.3` | 26.3 | Preview and publish |
+
+Develop on `master` and port fixes to the matching release branches. CI runs
+on branch pushes and pull requests. CodeQL also runs on pushes to the four
+branches above. CI creates JAR attestations after a successful push to one of
+these four branches in the canonical repository.
+
+1. Run **Modrinth Release** in **preview** mode with the Minecraft version, loaders
+   and changelog for the release. Preview makes public read requests.
+2. On the matching release branch, select **publish** after the preview passes.
+   The workflow checks the branch, Gradle version suffix and each selected JAR's
+   Minecraft range. Select only loaders tested on that version. The current
+   NeoForge JAR for the 26.4.1 line declares Minecraft 26.4, so use
+   `release/26.4` for NeoForge 26.4 releases.
+3. The publishing job verifies the validated JARs' GitHub attestations against the
+   release workflow, commit and branch. Reruns verify existing releases and stop
+   on conflicts.
+
+Publish the matching Elib JAR and POM for each selected loader to the public Maven
+repository manually before running Modrinth preview or publish.
+
+In GitHub, restrict the `modrinth` Environment to the three exact release-branch
+names above and store `MODRINTH_TOKEN` as an environment secret. Protect
+`master` and the three release branches with required CI, actionlint, dependency
+review and CodeQL checks, and block force pushes and branch deletion.

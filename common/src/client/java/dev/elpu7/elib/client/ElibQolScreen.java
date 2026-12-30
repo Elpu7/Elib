@@ -41,6 +41,11 @@ final class ElibQolScreen extends Screen {
     }
 
     @Override
+    protected void repositionElements() {
+        rebuildWidgets();
+    }
+
+    @Override
     protected void init() {
         var layout = new HeaderAndFooterLayout(this);
         layout.addTitleHeader(title, font);
@@ -110,11 +115,11 @@ final class ElibQolScreen extends Screen {
         private void addOption(String option, BooleanSupplier isHidden, Consumer<Boolean> setHidden) {
             Component name = Component.translatable(KEY_PREFIX + option);
             int labelWidth = getRowWidth() - stateWidth - LABEL_GAP - LABEL_INDENT;
-            var label = new StringWidget(labelWidth, Button.DEFAULT_HEIGHT, name, font);
+            var label = new StringWidget(labelWidth, Button.DEFAULT_HEIGHT, name, font).setMaxWidth(labelWidth);
             var builder = CycleButton.booleanBuilder(VISIBLE, HIDDEN, !isHidden.getAsBoolean()).displayOnlyValue();
             String tooltipKey = KEY_PREFIX + option + ".tooltip";
             if (Language.getInstance().has(tooltipKey)) {
-                Component description = Component.translatable(tooltipKey);
+                Component description = CommonComponents.joinLines(name, Component.translatable(tooltipKey));
                 Tooltip tooltip = Tooltip.create(description);
                 builder.withTooltip(value -> tooltip);
                 label.setTooltip(Tooltip.create(description));

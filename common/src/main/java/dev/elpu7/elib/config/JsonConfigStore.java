@@ -128,16 +128,17 @@ public final class JsonConfigStore<T> {
 
         try {
             sanitize.accept(config);
-            Files.createDirectories(path.getParent());
-            temporaryPath = Files.createTempFile(path.getParent(), path.getFileName() + "-", ".tmp");
+            Path target = Files.isSymbolicLink(path) ? path.toRealPath() : path;
+            Files.createDirectories(target.getParent());
+            temporaryPath = Files.createTempFile(target.getParent(), target.getFileName() + "-", ".tmp");
             try (Writer writer = Files.newBufferedWriter(temporaryPath)) {
                 GSON.toJson(config, writer);
             }
 
             try {
-                Files.move(temporaryPath, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                Files.move(temporaryPath, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             } catch (AtomicMoveNotSupportedException exception) {
-                Files.move(temporaryPath, path, StandardCopyOption.REPLACE_EXISTING);
+                Files.move(temporaryPath, target, StandardCopyOption.REPLACE_EXISTING);
             }
             temporaryPath = null;
             return true;
@@ -164,8 +165,9 @@ public final class JsonConfigStore<T> {
     private boolean backupBrokenConfig() {
         Path backupPath = path.resolveSibling(path.getFileName() + ".broken-" + System.currentTimeMillis());
         try {
-            Files.move(path, backupPath);
-            logger.warn("Moved broken config {} to {}", path, backupPath);
+            // Keep the original in place until the replacement is ready.
+            Files.copy(path, backupPath);
+            logger.warn("Copied broken config {} to {}", path, backupPath);
             return true;
         } catch (IOException exception) {
             logger.error("Failed to back up broken config {}", path, exception);

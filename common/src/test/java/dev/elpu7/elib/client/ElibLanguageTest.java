@@ -5,6 +5,7 @@ import com.google.gson.JsonParser;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Pattern;
 import net.minecraft.locale.Language;
@@ -67,6 +68,32 @@ final class ElibLanguageTest {
         assertTrue(english.has("screen.elib.language"));
         assertFalse(ElibLanguage.wrap(base, "ar_sa", "fi_fi").isDefaultRightToLeft(),
             "The rest of Minecraft must retain its own layout direction");
+    }
+
+    @Test
+    void preservesResourcePackValuesAndOverridesOnlyTheModsOwnLanguage() {
+        Language base = new Language() {
+            private final Map<String, String> values = Map.of(
+                "screen.elib.title", "Elib Config",
+                "screen.elib.mods_button", "Pack's mod menu",
+                "screen.elib.done", "Done"
+            );
+            @Override public String getOrDefault(String key, String fallback) {
+                return values.getOrDefault(key, fallback);
+            }
+            @Override public boolean has(String key) { return values.containsKey(key); }
+            @Override public boolean isDefaultRightToLeft() { return false; }
+            @Override public FormattedCharSequence getVisualOrder(FormattedText text) {
+                return FormattedCharSequence.EMPTY;
+            }
+        };
+        Language translated = ElibLanguage.wrap(base, "fi_fi", "en_us", Map.of("screen.elib.done", "Done"));
+        assertEquals("Elibin asetukset", translated.getOrDefault("screen.elib.title"));
+        assertEquals("Pack's mod menu", translated.getOrDefault("screen.elib.mods_button"));
+        assertEquals("Done", translated.getOrDefault("screen.elib.done"),
+            "An explicit pack translation wins even when it repeats the bundled text");
+        assertEquals("Valmis", ElibLanguage.wrap(translated, "fi_fi", "en_us")
+            .getOrDefault("screen.elib.done"), "Disabling the pack restores the translated value");
     }
 
     @Test

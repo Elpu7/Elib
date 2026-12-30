@@ -20,6 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
+      attest_ref: ${{ steps.metadata.outputs.attest_ref }}
       fabric_jar: ${{ steps.fabric_jar.outputs.artifact-id }}
       quilt_jar: ${{ steps.quilt_jar.outputs.artifact-id }}
       neoforge_jar: ${{ steps.neoforge_jar.outputs.artifact-id }}
@@ -72,6 +73,12 @@ jobs:
           write_metadata mod_version "$mod_version"
           write_metadata archive_base_name "$archive_base_name"
           write_metadata gradle_version "$gradle_version"
+
+          case "$GITHUB_REF" in
+            refs/heads/master|refs/heads/release/26.4.1|refs/heads/release/26.4|refs/heads/release/26.3)
+              printf 'attest_ref=true\n' >> "$GITHUB_OUTPUT"
+              ;;
+          esac
 
       - name: Build all loaders and run tests
         id: build
@@ -141,6 +148,23 @@ jobs:
         id: python
         run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
 
+      - name: Check translations against companion catalogs
+        id: translations
+        run: |
+          # Update these commits when the owning mods change their English catalogs.
+          freecam_commit=a3b05a9cf1c2da43f7913515e937666a4b6f2402
+          piechart_commit=15c68f405ebcc9479f6594cce260b7c34b3c379c
+          download_catalog() {
+            local repository=$1 commit=$2 namespace=$3
+            curl --fail --silent --show-error --location --retry 2 --max-time 60 \
+              --output "$RUNNER_TEMP/$namespace-en_us.json" \
+              "https://raw.githubusercontent.com/Elpu7/$repository/$commit/common/src/main/resources/assets/$namespace/lang/en_us.json"
+          }
+          download_catalog Easy-freecam "$freecam_commit" easy-freecam
+          download_catalog PieChart "$piechart_commit" piechart
+          python3 .github/scripts/validate_translations.py \
+            --freecam "$RUNNER_TEMP/easy-freecam-en_us.json" --piechart "$RUNNER_TEMP/piechart-en_us.json"
+
       - name: Write build summary
         if: ${{ always() }}
         env:
@@ -148,6 +172,7 @@ jobs:
           JAR_RESULT: ${{ steps.jars.outcome || 'skipped' }}
           BUILD_RESULT: ${{ steps.build.outcome || 'skipped' }}
           PYTHON_RESULT: ${{ steps.python.outcome || 'skipped' }}
+          TRANSLATION_RESULT: ${{ steps.translations.outcome || 'skipped' }}
           MINECRAFT_VERSION: ${{ steps.metadata.outputs.minecraft_version || 'Unavailable' }}
           MOD_VERSION: ${{ steps.metadata.outputs.mod_version || 'Unavailable' }}
           JAVA_VERSION: ${{ steps.java.outputs.version || 'Unavailable' }}
@@ -163,6 +188,7 @@ jobs:
             printf '| Build result | %s |\n' "$BUILD_RESULT"
             python3 .github/scripts/summarize_tests.py || summary_result=$?
             printf '| Python tests | %s |\n' "$PYTHON_RESULT"
+            printf '| Companion translations | %s |\n' "$TRANSLATION_RESULT"
             python3 .github/scripts/summarize_coverage.py fabric/build/reports/jacoco/test/jacocoTestReport.xml || summary_result=$?
             printf '| JAR validation | %s |\n' "$JAR_RESULT"
             printf '| Minecraft version (Fabric/Quilt build) | %s |\n' "$MINECRAFT_VERSION"
@@ -206,7 +232,7 @@ jobs:
   attest:
     name: Attest validated CI JARs
     needs: [build, actionlint]
-    if: ${{ github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+    if: ${{ github.event_name == 'push' && github.repository == 'Elpu7/Elib' && needs.build.outputs.attest_ref == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
