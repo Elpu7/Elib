@@ -29,9 +29,18 @@ public final class ConfigWidgets {
         return OptionInstance.createBoolean(
             translationKey,
             OptionInstance.cachedConstantTooltip(Component.translatable(tooltipKey)),
-            (caption, enabled) -> Component.translatable(enabled ? "screen.elib.on" : "screen.elib.off"),
+            (caption, enabled) -> booleanValue(enabled),
             currentValue.getAsBoolean(),
             onChanged::accept
         );
+    }
+
+    /**
+     * Gets the translated value text used by Elib's toggle controls.
+     * @param enabled current value
+     * @return the On or Off value without its caption
+     */
+    public static Component booleanValue(boolean enabled) {
+        return Component.translatable(enabled ? "screen.elib.on" : "screen.elib.off");
     }
 }

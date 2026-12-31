@@ -5,6 +5,7 @@ import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 final class DoubleSliderWidgetTest {
     @Test
@@ -25,6 +26,14 @@ final class DoubleSliderWidgetTest {
         assertEquals(0.25, slider(0, 1, 0, 0.25).getActualValue());
         assertEquals(0.5, slider(0, 1, 1e-30, 0.5).getActualValue());
         assertEquals(0, slider(-Double.MAX_VALUE, Double.MAX_VALUE, 0, 0).getActualValue());
+    }
+
+    @Test
+    void wheelOverSliderDoesNotConsumeScrollOrChangeValue() {
+        var slider = slider(0, 10, 1, 5);
+        assertFalse(slider.mouseScrolled(50, 10, 0, 1));
+        assertFalse(slider.mouseScrolled(50, 10, 0, -1));
+        assertEquals(5, slider.getActualValue());
     }
 
     private static DoubleSliderWidget slider(double min, double max, double step, double initial) {
